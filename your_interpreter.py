@@ -142,7 +142,7 @@ def t_newline(t):
 def t_error(t):
     if t.value[0] == '"':
         raise ParseError(f"malformed string at line {t.lineno}")
-    raise ParseError(f"illegal character {t.value[0]!r} at line {t.lineno}")
+    raise ParseError(f"unexpected token ‘{t.value[0]}’ at line {t.lineno}")
 
 # ============================================================================
 # Parser grammar

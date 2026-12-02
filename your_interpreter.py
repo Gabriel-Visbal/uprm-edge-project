@@ -88,10 +88,18 @@ t_MODULO = r'%'
 # Punctuation patterns
 t_LEFTPARENTHESIS = r'\('
 t_RIGHTPARENTHESIS = r'\)'
-t_LEFTBRACE = r'\{'
-t_RIGHTBRACE = r'\}'
 t_COMMA = r','
 t_SEMICOLON = r';'
+
+def t_LEFTBRACE(t):
+    r'\{'
+    t.lexer.open_braces += 1
+    return t
+
+def t_RIGHTBRACE(t):
+    r'\}'
+    t.lexer.open_braces -= 1
+    return t
 
 # Whitespace ignored by the lexer
 t_ignore = ' \t'
@@ -179,7 +187,7 @@ def p_annotation(p):
 
 def p_annotation_missing_size(p):
     "annotation : AT MEMORY LEFTPARENTHESIS RIGHTPARENTHESIS"
-    raise ParseError(f"missing @memory budget at line {p.lineno(4)}")
+    raise ParseError(f"malformed @memory annotation at line {p.lineno(4)}")
 
 def p_block(p):
     """block : LEFTBRACE statement_list RIGHTBRACE
@@ -322,6 +330,8 @@ def p_empty(p):
 
 def p_error(token):
     if token is None:
+        if lexer.open_braces > 0:
+            raise ParseError("missing closing '}'")
         raise ParseError(f"unexpected end of file at line {lexer.lineno}")
     raise ParseError(f"unexpected token {token.value!r} at line {token.lineno}")
 
@@ -335,6 +345,7 @@ parser = yacc.yacc(**yacc_options)
 
 def parse(source):
     lexer.lineno = 1
+    lexer.open_braces = 0
     return parser.parse(source, lexer=lexer)
 
 

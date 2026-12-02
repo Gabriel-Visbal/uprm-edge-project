@@ -200,6 +200,10 @@ def p_statement_let(p):
     "statement : LET IDENTIFIER ASSIGN expression SEMICOLON"
     p[0] = ('let', p[2], p[4])
 
+def p_statement_let_missing_semicolon(p):
+    "statement : LET IDENTIFIER ASSIGN expression"
+    raise ParseError(f"expected ‘;’ at line {p.lineno(1)}")
+
 def p_statement_assignment(p):
     "statement : IDENTIFIER ASSIGN expression SEMICOLON"
     p[0] = ('assign', p[1], p[3])

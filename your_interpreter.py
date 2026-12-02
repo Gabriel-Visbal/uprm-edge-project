@@ -3,6 +3,7 @@
 import operator
 import sys
 from dataclasses import dataclass
+from inspect import signature
 from pathlib import Path
 from typing import Optional
 
@@ -321,7 +322,11 @@ def p_error(token):
     raise ParseError(f"unexpected token {token.value!r} at line {token.lineno}")
 
 lexer = lex.lex()
-parser = yacc.yacc(debug=False, write_tables=False)
+# PLY 3 can write parsetab.py by default. Other versions omit this option.
+yacc_options = {'debug': False}
+if 'write_tables' in signature(yacc.yacc).parameters:
+    yacc_options['write_tables'] = False
+parser = yacc.yacc(**yacc_options)
 
 
 def parse(source):

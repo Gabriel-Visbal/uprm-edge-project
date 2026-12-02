@@ -1,4 +1,4 @@
-"""Execute UPRM-Edge programs with per-call Memory-Aware budgets."""
+"""Execute UPRM-Edge programs using the error output expected by the Moodle tests."""
 
 import operator
 import sys
@@ -370,7 +370,7 @@ class Array:
 
 
 class ExecutionError(Exception):
-    """A runtime error to report to the user."""
+    """A language runtime error with the reason expected by Moodle."""
 
 
 class FunctionReturn(Exception):
@@ -414,7 +414,7 @@ class Interpreter:
         if kind in ('let', 'assign'):
             name, expression = parts
             if kind == 'assign' and name not in frame.variables:
-                raise ExecutionError(f"undefined variable {name!r}")
+                raise ExecutionError("undefined variable")
             frame.variables[name] = self.evaluate(expression, frame)
         elif kind == 'print':
             value = self.evaluate(parts[0], frame)
@@ -451,7 +451,7 @@ class Interpreter:
         if kind == 'identifier':
             name = parts[0]
             if name not in frame.variables:
-                raise ExecutionError(f"undefined variable {name!r}")
+                raise ExecutionError("undefined variable")
             return frame.variables[name]
         if kind == 'call':
             name, arguments = parts
@@ -477,14 +477,10 @@ class Interpreter:
 
     def call(self, name, arguments, caller):
         if name not in self.functions:
-            raise ExecutionError(f"undefined function {name!r}")
+            raise ExecutionError("undefined function")
         function = self.functions[name]
-        expected = len(function.parameters)
-        if len(arguments) != expected:
-            raise ExecutionError(
-                f"wrong number of arguments for {name!r}: "
-                f"expected {expected}, got {len(arguments)}"
-            )
+        if len(arguments) != len(function.parameters):
+            raise ExecutionError("wrong number of arguments")
 
         # Arguments belong to the caller until the new invocation starts.
         values = [self.evaluate(argument, caller) for argument in arguments]
@@ -501,10 +497,7 @@ class Interpreter:
         if frame.budget is not None and element_type in ('int', 'float'):
             frame.allocated += 4 * length
             if frame.allocated > frame.budget:
-                raise ExecutionError(
-                    f"@memory budget exceeded in {frame.name!r}: "
-                    f"{frame.allocated} bytes requested, {frame.budget} bytes allowed"
-                )
+                raise ExecutionError("memory budget exceeded")
         return Array(element_type, length)
 
 
@@ -523,9 +516,15 @@ def read_program(arguments, script_name):
 
 def main():
     try:
-        source = read_program(sys.argv[1:], 'your_interpreter.py')
+        source = read_program(sys.argv[1:], Path(sys.argv[0]).name)
         Interpreter().execute(parse(source), Frame({}))
-    except (OSError, ValueError, ParseError, ExecutionError, OverflowError) as error:
+    except ParseError as error:
+        print(f"Error: {error}")
+        return 0
+    except ExecutionError as error:
+        print(f"ERROR ({error})")
+        return 0
+    except (OSError, ValueError, OverflowError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
     except RecursionError:

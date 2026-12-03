@@ -14,6 +14,13 @@ Los comentarios al inicio de cada programa indican la salida y el resultado espe
 
 El evaluador ejecutará el intérprete con `python your_interpreter.py programa.uedge`. La salida del programa va a `stdout` y una ejecución exitosa devuelve el código `0`. Los errores se reportan en `stderr` y devuelven el código `1`.
 
+Para probarlo desde la raíz del repositorio, instala PLY en tu entorno de Python y ejecuta un caso del track Memory-Aware.
+
+```bash
+python -m pip install ply==3.11
+python your_interpreter.py "Memory Track Files-20261201/01_buffer_report.uedge"
+```
+
 ## Materiales del Subproyecto 1
 
 - [Lexer y parser](src/) que sirven de punto de partida para el intérprete.
